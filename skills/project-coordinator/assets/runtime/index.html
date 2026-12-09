@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>项目任务看板</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #153b31;
+      --mute: #576e63;
+      --line: #d4ded7;
+      --bg: #f3f5f1;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font:
+        15px/1.5 Inter,
+        "PingFang SC",
+        system-ui,
+        sans-serif;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      background: none;
+      border: 0;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #b07919;
+      outline-offset: 2px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    header {
+      height: 57px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #143d32;
+      color: white;
+      padding: 0 clamp(18px, 3.6vw, 62px);
+    }
+    .brand {
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      background: #c6e4ae;
+      color: #163e32;
+      width: 33px;
+      height: 29px;
+      font: 800 17px/1 system-ui;
+    }
+    header strong {
+      font-size: 16px;
+    }
+    header small {
+      margin-left: auto;
+      color: #e1ede3;
+    }
+    main {
+      height: calc(100dvh - 57px);
+      max-width: 1750px;
+      margin: auto;
+      padding: 24px clamp(18px, 3.6vw, 62px) 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .heading,
+    .bar,
+    .filters,
+    .cardtop,
+    .lane h2,
+    .viewnav {
+      display: flex;
+      align-items: center;
+    }
+    .heading,
+    .bar,
+    .cardtop {
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(27px, 2.6vw, 40px);
+      letter-spacing: -0.045em;
+    }
+    .snap {
+      font-size: 12px;
+      color: var(--mute);
+      font-variant-numeric: tabular-nums;
+    }
+    .viewnav {
+      border-bottom: 1px solid var(--line);
+      gap: 28px;
+    }
+    .viewnav button {
+      padding: 0 0 10px;
+      border-bottom: 3px solid transparent;
+      font-weight: 650;
+      color: var(--mute);
+    }
+    .viewnav button[aria-pressed="true"] {
+      border-color: #216247;
+      color: var(--ink);
+    }
+    .count {
+      font:
+        600 12px/1 ui-monospace,
+        monospace;
+      background: #e1e8e1;
+      color: var(--ink);
+      padding: 4px 7px;
+      border-radius: 5px;
+      margin-left: 6px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 11px;
+      padding: 14px 0;
+    }
+    .stat {
+      padding: 0 19px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat:last-child {
+      border: 0;
+    }
+    .stat b {
+      margin-left: auto;
+      font:
+        600 28px/1.2 ui-monospace,
+        monospace;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+    .filters {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    input,
+    select {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    input {
+      width: 190px;
+    }
+    .bar h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+    .board {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 15px;
+      min-height: 0;
+      flex: 1;
+    }
+    .lane {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-top: 3px solid var(--accent);
+      background: #eaf0e9;
+      border-radius: 5px 5px 9px 9px;
+      padding: 0 11px 8px;
+    }
+    .lane h2 {
+      font-size: 16px;
+      gap: 8px;
+      margin: 11px 3px;
+    }
+    .lane h2 .count {
+      margin-left: auto;
+    }
+    .stack {
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #b6c5ba transparent;
+      padding: 2px 2px 4px;
+    }
+    .card {
+      width: 100%;
+      text-align: left;
+      background: white;
+      border: 1px solid #d2ddd4;
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin: 0 0 7px;
+      display: grid;
+      gap: 5px;
+    }
+    .card:hover,
+    .row:hover {
+      background: #f6fbf4;
+      border-color: #83a28e;
+    }
+    .code {
+      font:
+        600 12px/1.4 ui-monospace,
+        monospace;
+      color: #526c5c;
+    }
+    .role {
+      font-size: 11px;
+      color: #4d6357;
+    }
+    .card strong {
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    .hint {
+      display: block;
+      color: #526459;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hint em {
+      font-style: normal;
+      color: var(--accent);
+      font-weight: 650;
+      margin-right: 7px;
+    }
+    .history {
+      min-height: 0;
+      overflow: auto;
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+    th,
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #e9efe8;
+      font-size: 12px;
+      color: #506657;
+    }
+    td button {
+      text-align: left;
+      font-weight: 600;
+    }
+    .empty {
+      margin: auto;
+      color: var(--mute);
+      padding: 20px;
+      text-align: center;
+    }
+    .mobile {
+      display: none;
+    }
+    dialog {
+      position: fixed;
+      inset: 0 0 0 auto;
+      margin: 0;
+      width: min(490px, 100%);
+      height: 100dvh;
+      max-height: none;
+      max-width: 100%;
+      border: 0;
+      border-left: 1px solid var(--line);
+      padding: 26px;
+      color: var(--ink);
+      box-shadow: -10px 0 60px #132c201a;
+    }
+    dialog::backdrop {
+      background: #153a2a40;
+    }
+    .close {
+      width: 34px;
+      height: 34px;
+      background: var(--bg);
+      border-radius: 6px;
+      font-size: 20px;
+    }
+    dialog h2 {
+      font-size: 24px;
+      margin: 15px 0 8px;
+    }
+    dialog h3 {
+      font-size: 14px;
+      margin: 19px 0 5px;
+    }
+    dialog p {
+      font-size: 14px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 10px;
+      margin: 20px 0;
+      padding: 14px 0;
+      border-block: 1px solid var(--line);
+      font-size: 14px;
+    }
+    dt {
+      color: var(--mute);
+    }
+    dd {
+      margin: 0;
+    }
+    dialog a {
+      display: inline-block;
+      padding: 6px 10px;
+      background: #edf3eb;
+      margin: 3px;
+      border-radius: 5px;
+      color: #20513a;
+    }
+    .mobile button[aria-pressed="true"] {
+      background: var(--ink);
+      color: white;
+    }
+    @media (max-width: 760px) {
+      header {
+        height: 46px;
+      }
+      main {
+        height: calc(100dvh - 46px);
+        gap: 12px;
+        padding: 13px 12px 10px;
+      }
+      .heading {
+        align-items: baseline;
+      }
+      .snap {
+        font-size: 10px;
+      }
+      .summary {
+        display: none;
+      }
+      .mobile {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .mobile button {
+        font-size: 13px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 5px 8px;
+        background: white;
+      }
+      .bar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .filters {
+        width: 100%;
+        flex-wrap: nowrap;
+      }
+      .filters input {
+        min-width: 0;
+        flex: 1;
+      }
+      .filters select {
+        max-width: 48%;
+      }
+      .board {
+        display: flex;
+      }
+      .lane {
+        flex: 1;
+      }
+      .card {
+        padding: 11px 13px;
+      }
+      th,
+      td {
+        padding: 8px 6px;
+        font-size: 12px;
+      }
+      .hist-role {
+        display: none;
+      }
+      .snap span {
+        display: none;
+      }
+      .history td button {
+        padding: 0;
+      }
+      .history th {
+        white-space: nowrap;
+      }
+    }
+    footer {
+      font-size: 11px;
+      color: var(--mute);
+    }
+    #navigation, .qtabs { display:flex; flex-wrap:wrap; gap:8px }
+    #navigation button[aria-pressed=true], .qtabs button[aria-pressed=true] {
+      background:#174c3b; color:white;
+    }
+    .quality { color:#183e34; padding:4px 3px 24px; overflow-wrap:anywhere }
+    .quality article { border:1px solid var(--line); border-radius:12px }
+    .quality h3 { margin:0 0 12px }
+    .quality p, .quality pre { line-height:1.65; margin:10px 0 }
+    .quality pre { white-space:pre-wrap; font:inherit; font-size:14px }
+    .quality small { color:#50695f }
+    .quality button { padding:7px 12px; margin:2px; border:1px solid var(--line); border-radius:8px }
+    .qtabs { margin-bottom:14px }
+    .qtabs input { width:min(100%,410px); min-width:0 }
+    .qgrid, .qmetrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+    .qmetrics { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:14px }
+    .quality .qmetrics button { display:flex; align-items:center; justify-content:space-between; background:white; padding:14px; gap:4px }
+    .qmetrics b { font-size:26px; color:#1e634a }
+    .quality .qbar { display:grid; width:100%; grid-template-columns:40% 1fr 26px; gap:10px; align-items:center; border:0; text-align:left; font-size:14px }
+    .qbar i { background:#328168; height:11px; border-radius:4px }
+    .qgrid article:nth-child(2) .qbar i { background:#397797 }
+    .quality button:hover { box-shadow:inset 0 0 0 1px #398568 }
+    @media(max-width:760px) {
+      .qgrid { grid-template-columns:minmax(0,1fr) }
+      .qmetrics { grid-template-columns:repeat(2,minmax(0,1fr)) }
+      .quality .qmetrics button { padding:7px; font-size:13px }
+    }
+    #other {
+      overflow: auto;
+      min-height: 0;
+    }
+    #other article {
+      padding: 16px;
+      background: white;
+      margin-bottom: 12px;
+    }
+    #navigation button {
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+    main {
+      gap: 12px;
+    }
+    dialog details p {
+      margin: 12px 0;
+    }
+    .role-charts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .role-chart {
+      margin: 0;
+      padding: 14px 18px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+    }
+    .role-chart figcaption { font-weight: 650; }
+    .role-chart-body {
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      align-items: center;
+      gap: 18px;
+      margin-top: 10px;
+    }
+    .role-pie { width: 100%; aspect-ratio: 1; border-radius: 50%; background: #e6ebe7; }
+    .role-legend { display: grid; gap: 3px 15px; margin: 0; padding: 0; list-style: none; }
+    .role-legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .role-legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+    @media (min-width: 1180px) {
+      .role-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .role-charts { grid-template-columns: 1fr; }
+      .role-chart-body { grid-template-columns: 72px minmax(0, 1fr); }
+    }
+    /* Current work grows with its cards; other views retain viewport sizing. */
+    main.current-work {
+      height: auto;
+      min-height: calc(100dvh - 57px);
+    }
+    .current-work .board { flex: none; align-items: start; }
+    .current-work .stack { flex: none; overflow: visible; }
+    .current-work .stack.has-overflow {
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+    }
+    @media (max-width: 760px) {
+      main.current-work { min-height: calc(100dvh - 46px); }
+      .current-work .board { align-items: flex-start; }
+    }
+      .org{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2vw,28px);margin-bottom:14px;color:#153d34}
+    .org-head,.org-role b,.org-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .org-head strong{font-size:19px}
+    .org small,.org-head,.org-foot{font-size:13px;line-height:1.6}
+    .org-root{margin:12px auto 0;text-align:center;width:min(100%,380px);font-size:14px}
+    .org-root:after,.org-branches:before{content:"";display:block;height:15px;width:1px;background:#92b4a9;margin:auto}
+    .org-branches{display:grid;grid-template-columns:repeat(var(--groups),minmax(0,1fr));position:relative}
+    .org-branches:before{position:absolute;top:-15px;left:50%}
+    .org-group{position:relative;padding:22px 6px 0;display:flex;flex-direction:column;gap:7px}
+    .org-group:before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid #92b4a9}
+    .org-group:first-child:before{left:50%}.org-group:last-child:before{right:50%}
+    .org-group:after{content:"";position:absolute;left:50%;top:0;height:16px;border-left:1px solid #92b4a9}
+    .org-group>strong{text-align:center;font-size:13px;margin-bottom:3px}
+    .org-role{display:grid;gap:5px;width:100%;text-align:left;padding:12px;border-radius:10px;background:var(--tone,#16473d);color:inherit;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+    .org-role:hover{box-shadow:inset 0 0 0 2px #468671}
+    .org-role small{opacity:.88}.org-role span{font-size:12px;font-weight:500}
+    .org-root .org-role{color:white;margin-top:8px}
+    .org-foot{margin-top:16px;padding:12px;background:#f4f6f2;border-radius:8px}
+    .org-foot button,.org-back{color:#17604c;text-decoration:underline;padding:4px}
+    .org-back{float:right}
+     .org-many .org-group:before,.org-many .org-group:after{display:none}
+    @media(max-width:900px){.org-branches{grid-template-columns:repeat(2,minmax(0,1fr))}.org-group:before,.org-group:after{display:none}.org-group{padding-top:12px}}
+    @media(max-width:540px){.org-branches{grid-template-columns:1fr}.org-group{padding-inline:0}}
+  </style>
+  <header>
+    <span class="brand" aria-hidden="true">▤</span><strong id="project">开发协作台</strong
+    ><small><span id="sync">连接任务库…</span></small>
+  </header>
+  <main>
+    <div class="heading">
+      <h1>任务看板</h1>
+      <span class="snap"><span id="host"></span>本地时间 · 每15秒同步</span>
+    </div>
+    <nav id="navigation" class="filters"></nav>
+    <section id="other" hidden></section>
+    <nav class="viewnav" aria-label="视图">
+      <button id="current">当前工作 <span class="count"></span></button
+      ><button id="archive">完成记录 <span class="count"></span></button>
+    </nav>
+    <div class="summary" id="metrics"></div>
+    <section class="role-charts" id="roleCharts" aria-label="按负责角色统计任务" hidden></section>
+    <div class="bar">
+      <h2 id="sectionTitle"></h2>
+      <div class="filters">
+        <input
+          type="search"
+          id="query"
+          aria-label="搜索任务号或标题"
+          placeholder="搜索任务号或标题"
+        /><select id="owner" aria-label="负责角色">
+          <option value="">全部角色</option>
+        </select>
+      </div>
+    </div>
+    <div class="mobile" id="statusChoices"></div>
+    <div class="board" id="board"></div>
+    <div class="history" id="history" hidden></div>
+    <footer>
+      本地时间 · 总用时从建卡计至验收完成，包含等待与阻塞。
+    </footer>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="cardtop">
+      <span class="code" id="detailId"></span
+      ><button class="close" id="close" aria-label="关闭详情">×</button>
+    </div>
+    <h2 id="detailTitle"></h2>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <script>
+    let tasks = [],
+      data = null,
+      selectedTask = "";
+    const statuses = ["阻塞", "待验收", "进行中", "待办"];
+    const colors = ["#ac5529", "#326c91", "#337252", "#69766c"];
+    const byId = (id) => document.getElementById(id);
+    const small = window.matchMedia("(max-width:760px)");
+    let archived = false,
+      selectedStatus = "阻塞";
+    function node(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+    function time(value) {
+      return value
+        ? new Date(value).toLocaleString("sv-SE")
+        : "待核实";
+    }
+    function duration(t) {
+      if (!t.created_at || !t.completed_at) return "待核实";
+      const seconds = Math.floor(
+        (Date.parse(t.completed_at) - Date.parse(t.created_at)) / 1000,
+      );
+      if (!Number.isFinite(seconds) || seconds < 0) return "待核实";
+      return [
+        Math.floor(seconds / 86400) + "天",
+        (Math.floor(seconds / 3600) % 24) + "小时",
+        (Math.floor(seconds / 60) % 60) + "分",
+        (seconds % 60) + "秒",
+      ]
+        .filter((s, i) => parseInt(s) || i === 3)
+        .join(" ");
+    }
+    // Use source sentences, never inferred task-specific next actions.
+    function taskSummary(task) {
+      if (task.state === "待验收" && task.acceptance)
+        return ["验收条件", task.acceptance];
+      const sentences = (task.progress || "")
+        .split(/[。；;\n]/)
+        .map((text) => text.trim())
+        .filter(Boolean);
+      const pattern =
+        task.state === "阻塞"
+          ? /阻塞[：:]|等待|未交付|待.*(?:实测|核实|确认)/
+          : /下一步|等待|待.*(?:验证|测试|评审|确认|核对)/;
+      const sentence = sentences.find((text) => pattern.test(text));
+      if (sentence)
+        return [task.state === "阻塞" ? "阻塞 / 等待" : "待推进", sentence];
+      return ["最近进展", task.progress || "暂无进展"];
+    }
+    function card(t) {
+      const summary = taskSummary(t);
+      const c = node("button", undefined, "card"),
+        top = node("span", undefined, "cardtop"),
+        hint = node("span", undefined, "hint");
+      top.append(
+        node("span", t.id, "code"),
+        node(
+          "span",
+          t.role +
+            (t.state !== "已完成" &&
+            Date.now() - Date.parse(t.updated) > 86400000
+              ? " · 待核实"
+              : ""),
+          "role",
+        ),
+      );
+      hint.append(
+        node("em", summary[0]),
+        document.createTextNode(summary[1]),
+      );
+      c.title = summary.join("：");
+      c.append(top, node("strong", t.title), hint);
+      c.onclick = () => openTask(t);
+      return c;
+    }
+      function rowsOverlap(task) {
+        return data.tasks
+          .filter((t) => t.id !== task.id && t.state !== "已完成")
+          .map((t) => [t.id, t.files.filter((f) => task.files.includes(f))])
+          .filter(([, paths]) => paths.length)
+          .map(([id, paths]) => id + " · " + paths.join("、"))
+          .join("\n");
+      }
+    function openTask(t) {
+      selectedTask = t.id;
+      byId("detailId").textContent = t.id + "　/　" + t.state;
+      byId("detailTitle").textContent = t.title;
+      const body = byId("detailBody"),
+        dl = node("dl"),
+        done = t.state === "已完成";
+      body.replaceChildren();
+      for (const [k, v] of [
+        ["负责角色", t.role],
+        ["建立时间", time(t.created_at)],
+        ["完成时间", done ? time(t.completed_at) : "未完成"],
+        ["最终总用时", done ? duration(t) : "—"],
+        ["父任务", t.parent || "—"],
+        ["验收人", t.reviewer === "user" ? "用户" : who(t.reviewer)],
+        ["上游依赖", t.dependencies.join("、") || "—"],
+        ["预计修改", t.files.join("、") || "—"],
+        ["可能同改", rowsOverlap(t) || "—"],
+        ["最后更新", time(t.updated) + " · v" + t.version],
+        ["协调核验", time(t.verified)],
+      ])
+        dl.append(node("dt", k), node("dd", v));
+      body.append(dl);
+      if (t.quality_ids?.length && data.quality?.problems) {
+        const related = node("details");
+        related.append(node("summary", "历史问题与防范措施 · " + t.quality_ids.length));
+        for (const p of data.quality.problems.filter(p => t.quality_ids.includes(p.id))) {
+          related.append(qualityButton(p.id + " " + p.title, () => {
+            byId("detail").close();
+            showProblems(p.id);
+          }), node("p", p.prevention));
+        }
+        body.append(related);
+      }
+      for (const [label, value] of [
+        ["最近进展", t.progress],
+        ["验收条件", t.acceptance],
+        ["验收证据", t.evidence],
+      ])
+        if (value) body.append(node("h3", label), node("p", value));
+      if (t.links.length) {
+        body.append(node("h3", "任务入口"));
+        for (const [label, href] of t.links) {
+          const a = node("a", label);
+          a.href = href;
+          a.target = "_blank";
+          a.rel = "noopener";
+          body.append(a);
+        }
+      }
+      for (const execution of (data.executions || []).filter(
+        (e) => e.task === t.id,
+      )) {
+        body.append(
+          node("h3", "活动工作树 / 分支"),
+          node("p", execution.path + " / " + execution.branch),
+        );
+      }
+      const records = node("details");
+      records.className = "task-records";
+      records.append(node("summary", "任务记录"));
+      for (const event of data.events.filter((e) => e.task === t.id))
+        records.append(
+          node(
+            "p",
+            time(event.time) +
+              "　" +
+              event.actor +
+              " · " +
+              event.action +
+              "　" +
+              event.note,
+          ),
+        );
+      body.append(records);
+      if (!byId("detail").open) byId("detail").showModal();
+    }
+    const laneCapacity = 10;
+    // Observe actual cards so wrapping, font loading and viewport changes all
+    // recalculate capacity. Sum boxes rather than using scroll-dependent tops.
+    function sizeTaskStack(stack) {
+      const cards = [...stack.querySelectorAll('.card')];
+      const overflowing = cards.length > laneCapacity;
+      stack.classList.toggle('has-overflow', overflowing);
+      if (!overflowing) {
+        stack.style.maxHeight = '';
+        return;
+      }
+      const style = getComputedStyle(stack);
+      const height = cards.slice(0, laneCapacity).reduce((total, card) => {
+        const cardStyle = getComputedStyle(card);
+        return total + card.getBoundingClientRect().height +
+          parseFloat(cardStyle.marginTop) + parseFloat(cardStyle.marginBottom);
+      }, parseFloat(style.paddingTop) + parseFloat(style.paddingBottom));
+      stack.style.maxHeight = Math.ceil(height) + 'px';
+    }
+    const stackResizeObserver = new ResizeObserver(entries => {
+      const stacks = new Set(entries.map(entry => entry.target.parentElement));
+      for (const stack of stacks) if (stack.isConnected) sizeTaskStack(stack);
+    });
+    const piePalette = ["#24634d", "#3979a0", "#bd682d", "#7663a1", "#508d84", "#b28a32"];
+    function roleChart(title, rows, roles) {
+      const counts = new Map();
+      for (const task of rows) counts.set(task.owner, (counts.get(task.owner) || 0) + 1);
+
+      const chart = node("figure", undefined, "role-chart");
+      const caption = node("figcaption", title);
+      caption.append(node("span", rows.length, "count"));
+      const body = node("div", undefined, "role-chart-body");
+      const pie = node("div", undefined, "role-pie");
+      pie.setAttribute("aria-hidden", "true");
+      const legend = node("ul", undefined, "role-legend");
+      const stops = [];
+      let cumulative = 0;
+      for (const [index, [key, name]] of [...roles].entries()) {
+        const color = piePalette[index] || `hsl(${(index * 137) % 360} 43% 43%)`;
+        const count = counts.get(key) || 0;
+        if (count) {
+          const start = cumulative;
+          cumulative += count;
+          stops.push(`${color} ${100 * start / rows.length}% ${100 * cumulative / rows.length}%`);
+        }
+        const item = node("li");
+        item.style.setProperty("--accent", color);
+        item.append(node("i", undefined, "dot"), node("span", name), node("strong", count));
+        legend.append(item);
+      }
+      if (stops.length) pie.style.background = `conic-gradient(${stops.join(", ")})`;
+      body.append(pie, legend);
+      chart.append(caption, body);
+      return chart;
+    }
+    function render() {
+      stackResizeObserver.disconnect();
+      document.querySelector('main').classList.toggle('current-work', !archived);
+      const scrolls = new Map(
+        [...document.querySelectorAll(".stack")].map((e) => [
+          e.dataset.status,
+          e.scrollTop,
+        ]),
+      );
+      const historyScroll = byId("history").scrollTop;
+      const q = byId("query").value.trim().toLowerCase(),
+        owner = byId("owner").value,
+        all = tasks.filter(
+          (t) =>
+            (!owner || t.owner === owner) &&
+            (t.id + " " + t.title).toLowerCase().includes(q),
+        ),
+        done = all
+          .filter((t) => t.state === "已完成")
+          .sort(
+            (a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at),
+          ),
+        open = all.filter((t) => t.state !== "已完成");
+      for (const [id, n, on] of [
+        ["current", open.length, !archived],
+        ["archive", done.length, archived],
+      ]) {
+        byId(id).querySelector("span").textContent = n;
+        byId(id).setAttribute("aria-pressed", on);
+      }
+      byId("sectionTitle").textContent = archived
+        ? "按完成时间排列"
+        : "按任务状态";
+      byId("metrics").hidden =
+        byId("statusChoices").hidden =
+        byId("board").hidden =
+          archived;
+      const charts = byId("roleCharts");
+      charts.hidden = archived || !data || !byId("other").hidden;
+      if (!charts.hidden) {
+        const roles = new Map(data.roles.map(role => [role.key, role.name]));
+        for (const task of tasks) {
+          if (!roles.has(task.owner)) roles.set(task.owner, task.role);
+        }
+        charts.replaceChildren(roleChart("未完成任务", open, roles), roleChart("已完成任务", done, roles));
+      }
+      byId("history").hidden = !archived;
+      for (const id of ["metrics", "statusChoices", "board", "history"])
+        byId(id).replaceChildren();
+      if (archived) {
+        const table = node("table"),
+          head = table.createTHead().insertRow(),
+          tbody = table.createTBody();
+        for (const name of ["任务", "负责角色", "完成时间", "最终总用时"]) {
+          const h = node("th", name);
+          if (name === "负责角色") h.className = "hist-role";
+          head.append(h);
+        }
+        for (const t of done) {
+          const row = tbody.insertRow();
+          row.className = "row";
+          const cell = row.insertCell(),
+            btn = node("button", t.title);
+          btn.onclick = () => openTask(t);
+          cell.append(node("div", t.id, "code"), btn);
+          row.insertCell().className = "hist-role";
+          row.cells[1].textContent = t.role;
+          row.insertCell().textContent =
+            t.completed_at ? time(t.completed_at).slice(0, 16) : "待核实";
+          row.insertCell().textContent = duration(t);
+        }
+        byId("history").append(
+          done.length ? table : node("p", "没有匹配的完成记录", "empty"),
+        );
+        byId("history").scrollTop = historyScroll;
+        return;
+      }
+      const groups = statuses.map((s) => open.filter((t) => t.state === s));
+      const showLane = (status, rows) => status === "待办" || rows.length > 0;
+      // The loading placeholder is not a real empty board. Do not let it
+      // select the always-visible empty todo lane before the first response.
+      if (data && !showLane(selectedStatus, groups[statuses.indexOf(selectedStatus)])) {
+        selectedStatus =
+          statuses[groups.findIndex((rows) => rows.length)] || "待办";
+      }
+      statuses.forEach((status, index) => {
+        const rows = groups[index];
+        const stat = node("div", undefined, "stat");
+        stat.style.setProperty("--accent", colors[index]);
+        stat.append(
+          node("i", undefined, "dot"),
+          node("span", status),
+          node("b", rows.length),
+        );
+        byId("metrics").append(stat);
+
+        const choice = node("button", status + " " + rows.length);
+        choice.disabled = !showLane(status, rows);
+        choice.setAttribute("aria-pressed", status === selectedStatus);
+        choice.onclick = () => {
+          selectedStatus = status;
+          render();
+        };
+        byId("statusChoices").append(choice);
+        if (choice.disabled || (small.matches && status !== selectedStatus))
+          return;
+
+        const lane = node("section", undefined, "lane");
+        lane.style.setProperty("--accent", colors[index]);
+        const heading = node("h2");
+        heading.append(
+          node("i", undefined, "dot"),
+          node("span", status),
+          node("span", rows.length, "count"),
+        );
+        const stack = node("div", undefined, "stack");
+        if (rows.length) {
+          stack.append(...rows.map(card));
+        } else {
+          const message =
+            q || owner ? "当前筛选下暂无待办任务" : "暂无待办任务";
+          stack.append(node("p", message, "empty"));
+        }
+        stack.dataset.status = status;
+        lane.append(heading, stack);
+        byId("board").append(lane);
+        sizeTaskStack(stack);
+        for (const card of stack.querySelectorAll('.card')) stackResizeObserver.observe(card);
+        stack.scrollTop = scrolls.get(status) || 0;
+      });
+    }
+
+    byId("current").onclick = () => {
+      archived = false;
+      render();
+    };
+    byId("archive").onclick = () => {
+      archived = true;
+      render();
+    };
+    byId("owner").onchange = byId("query").oninput = render;
+    small.addEventListener("change", () => { if (view === 0) render(); });
+    byId("close").onclick = () => byId("detail").close();
+    byId("detail").onclick = (e) => {
+      if (
+        e.target === byId("detail") &&
+        e.clientX < byId("detail").getBoundingClientRect().left
+      )
+        byId("detail").close();
+    };
+    render();
+
+    let view = new URLSearchParams(location.search).get("view") === "quality" ? 4 : 0;
+    const get = byId,
+      el = node;
+    const when = time;
+    const who = (key) =>
+      data.roles.find((role) => role.key === key)?.name || key;
+    function fields(rows) {
+      const d = el("dl");
+      for (const [label, value] of rows) {
+        d.append(el("dt", label), el("dd", value || "—"));
+      }
+      return d;
+    }
+    function article(title, rows) {
+      const n = el("article");
+      n.append(el("h3", title), fields(rows));
+      return n;
+    }
+
+    const qualityTabs = ["质量总览", "问题知识库", "MR 防复发审查", "验收记录"];
+    let qualityTab = 0;
+    let qualityTerm = "";
+    let qualityGroup = "";
+    function qualityButton(title, action) {
+      const button = node("button", title);
+      button.onclick = action;
+      return button;
+    }
+
+    function qualitySection(title, text) {
+      const panel = node("article");
+      panel.append(node("h3", title));
+      if (text) panel.append(node("p", text));
+      return panel;
+    }
+
+    function showProblems(term, group = "") {
+      view = 4;
+      qualityTab = 1;
+      qualityTerm = term;
+      qualityGroup = group;
+      drawNavigation();
+      byId("other").scrollTop = 0;
+    }
+
+    function renderQuality(main) {
+      const q = data?.quality;
+      const box = node("div", undefined, "quality");
+      main.append(box);
+      if (!q || q.error) {
+        box.append(node("p", "质量记录暂不可用，请核对工作区台账。"));
+        return;
+      }
+      if (!q.problems.length && !q.reviews.length && !q.acceptance.length) {
+        box.append(node("p", "暂无质量记录。按工作区 quality/README.md 登记首条问题或验收记录。"));
+      }
+      const tabs = node("div", undefined, "qtabs");
+      qualityTabs.forEach((name, index) => {
+        const btn = qualityButton(name, () => {
+          qualityTab = index;
+          qualityTerm = qualityGroup = "";
+          drawNavigation();
+          main.scrollTop = 0;
+        });
+        btn.setAttribute("aria-pressed", index === qualityTab);
+        tabs.append(btn);
+      });
+      box.append(tabs);
+      const cards = node("div");
+      const occurrences = p => p.events.trim().split(/\r?\n/).length;
+      if (qualityTab === 0) {
+        const metrics = node("div", undefined, "qmetrics");
+        const repeat = q.problems.filter(p => occurrences(p) > 1);
+        for (const [label, count, tab] of [
+          ["问题主题", q.problems.length, 1], ["多次出现的症状", repeat.length, 1],
+          ["MR 复核记录", q.reviews.length, 2], ["版本验收记录", q.acceptance.length, 3],
+        ]) {
+          const btn = qualityButton(label, () => {
+            qualityTab = tab;
+            qualityGroup = qualityTerm = "";
+            if (label === "多次出现的症状") qualityGroup = label;
+            drawNavigation();
+          });
+          btn.append(node("b", count));
+          metrics.append(btn);
+        }
+        box.append(metrics);
+        const grid = node("div", undefined, "qgrid");
+        for (const [field,title] of [["category","问题分类"],["owner","主责方向"]]) {
+          const chart = qualitySection(title);
+          const names = [...new Set(q.problems.map(p => p[field]))];
+          const count = label => q.problems.filter(p => p[field] === label).length;
+          for (const label of names.sort((a,b) => count(b)-count(a))) {
+            const btn = qualityButton("", () => showProblems("", label));
+            btn.className = "qbar";
+            const bar = node("i");
+            bar.style.width = 100 * count(label) / count(names[0]) + "%";
+            btn.append(node("span", label),bar,node("b",count(label)));
+            chart.append(btn);
+          }
+          grid.append(chart);
+        }
+        box.append(grid);
+        const frequent = qualitySection("重复症状追踪", "按不同现场记录计数。同一症状可能有多个原因，不能据此判定同一缺陷复发。");
+        for (const p of repeat.sort((a,b) => occurrences(b)-occurrences(a))) {
+          frequent.append(qualityButton(p.title + "　" + occurrences(p) + " 次 ↗", () => showProblems(p.id)));
+        }
+        box.append(frequent);
+        box.append(node("h3","按版本验收 · 已登记轮次"));
+      }
+      if (qualityTab === 1 || qualityTab === 2) {
+        const input = node("input");
+        input.type = "search";
+        input.placeholder = qualityTab === 1 ? "搜索问题、任务号、环境、原因或措施" : "搜索 MR 编号、问题或影响范围";
+        input.setAttribute("aria-label", input.placeholder);
+        input.value = qualityTerm;
+        const controls = node("div", undefined, "qtabs");
+        controls.append(input);
+        const select = node("select");
+        select.setAttribute("aria-label","筛选质量记录");
+        select.add(new Option("全部记录",""));
+        const options = qualityTab === 1 ?
+            ["多次出现的症状", ...q.problems.flatMap(p => [p.owner,p.category,p.status])] :
+            q.reviews.map(r => r.status);
+        for (const v of new Set(options)) select.add(new Option(v,v));
+        select.value = qualityGroup;
+        controls.append(select);
+        box.append(controls);
+        const draw = () => {
+          cards.replaceChildren();
+          qualityTerm = input.value;
+          qualityGroup = select.value;
+          const rows = qualityTab === 1 ? q.problems : q.reviews;
+          for (const p of rows) {
+            if (qualityGroup && !(qualityGroup === "多次出现的症状" ?
+                occurrences(p) > 1 : [p.owner,p.category,p.status].includes(qualityGroup))) continue;
+            const text = Object.values(p).join(" ").toLowerCase();
+            const query = qualityTerm.trim().toLowerCase();
+            if (qualityTab === 2 && /^![a-z0-9_-]+$/.test(query)) {
+              if (p.id.toLowerCase() !== query.slice(1)) continue;
+            } else if (!query.split(/\s+/).every(t => text.includes(t))) continue;
+            if (qualityTab === 1) {
+              const panel = qualitySection(p.id + "　" + p.title);
+              panel.append(node("small", [p.owner,p.category,p.status,p.date].join("　·　")));
+              panel.append(node("p", p.cause),node("strong", "防范措施"),node("p",p.prevention));
+              const detail = node("details");
+              detail.dataset.key = p.id;
+              detail.append(node("summary","现场记录 · " + occurrences(p) + " 次"),node("pre",p.events));
+              panel.append(detail);
+              for (const id of p.tasks.split(" ")) {
+                const t = tasks.find(t => t.id === id);
+                if (t) panel.append(qualityButton(id, () => openTask(t)));
+              }
+              for (const r of q.reviews.filter(r => r.issues.split(" ").includes(p.id))) {
+                panel.append(qualityButton("!" + r.id, () => {
+                  qualityTab = 2;
+                  qualityGroup = "";
+                  qualityTerm = "!" + r.id;
+                  drawNavigation();
+                  main.scrollTop = 0;
+                }));
+              }
+              cards.append(panel);
+            } else {
+              const panel = qualitySection("!" + p.id + "　" + p.title);
+              panel.append(node("small", p.status + " · " + p.sha + "　"));
+              if (/^https?:\/\//i.test(p.url || "")) {
+                const link = node("a", "查看 MR ↗");
+                link.href = p.url;
+                link.target = "_blank";
+                link.rel = "noopener";
+                panel.append(link);
+              }
+              for (const [title,value] of [["影响与边界",p.impact],["验证依据",p.proof],["待核对",p.remaining]]) {
+                panel.append(node("p",title + "　" + value));
+              }
+              for (const id of p.issues.split(" ")) panel.append(qualityButton(id, () => showProblems(id)));
+              cards.append(panel);
+            }
+          }
+          if (!cards.childElementCount) cards.append(node("p","没有匹配的记录"));
+        };
+        input.oninput = select.onchange = draw;
+        draw();
+      } else {
+        if (qualityTab === 3) box.append(node("p","L0 开发完成　·　L1 离线通过　·　L2 部署通过　·　L3 单次成功　·　L4 连续 3 次　·　L5 连续 10 次并跨环境验证"));
+        cards.className = "qgrid";
+        for (const a of q.acceptance) {
+          const runs = a.runs.trim().split(/\r?\n/).map(line => line.trim().replace(/\s+/g, " "));
+          const ok = runs.filter(r => r.split(" ")[1] === "通过").length;
+          const panel = qualitySection(a.release + "　·　" + a.robot);
+          panel.append(node("small",a.title + " · 代码 " + a.sha + " / 资产或配置 " + a.asset));
+          panel.append(node("h3",a.level + "　" + ok + " / " + runs.length + " 通过"));
+          const detail = node("details");
+          detail.dataset.key = a.id;
+          detail.open = qualityTab === 3;
+          detail.append(node("summary","按时间查看回执"));
+          runs.forEach((r,i) => {
+            const [id,status,...reason] = r.split(" ");
+            const line = node("p", (i+1) + "　" + status + "　" + reason.join(" "));
+            line.style.color = status === "通过" ? "#206449" : "#9b4426";
+            detail.append(line,node("small",id));
+          });
+          detail.append(node("pre",a.proof));
+          panel.append(detail);
+          cards.append(panel);
+        }
+      }
+      box.append(cards, node("small","来源为工作区质量台账，随看板同步。MR 状态按复核记录展示，未实时查询 GitLab。验收按版本独立统计，连续通过次数不可跨版本累计。"));
+    }
+
+    function orgChart() {
+      const chart=node("div",undefined,"org");
+      const head=node("div",undefined,"org-head");
+      const modeLabel = {research:"科研探索",engineering:"工程交付"}[data.project.mode];
+      head.append(node("strong",modeLabel ? modeLabel+" · 组织架构与协作" : "组织架构与协作"),node("small",data.roles.length+" 个角色 · 点击角色查看职责与会话"));
+      const root=node("div","项目决策与目标确认","org-root");
+      const branches=node("div",undefined,"org-branches");
+      chart.append(head,root,branches);
+      function role(key,desc,parent){
+        const r=data.roles.find(x=>x.key===key);
+        if(!r)return;
+        const btn=node("button",undefined,"org-role");
+        const open=data.tasks.filter(t=>t.owner===key && t.state!=="已完成");
+        const title=node("b",r.name);
+        title.append(node("span","↘"));
+        const counts=[...new Set(open.map(t=>t.state))].map(state=>state+" "+open.filter(t=>t.state===state).length);
+        const status=node("span",counts.join(" · ")||"暂无开放任务");
+        if(open.some(t=>t.state==="阻塞") && key!=="coordination")status.style.color="#a03b17";
+        btn.append(title,node("small",desc),status);
+        btn.onclick=()=>{const a=byId("org-"+key);a.focus({preventScroll:true});a.scrollIntoView({block:"start"})};
+        parent.append(btn);
+      }
+      const groups=new Map();
+      for(const r of data.roles){
+        if(r.key==="coordination"){role(r.key,r.output||r.scope,root);continue}
+        const name=r.group?.trim()||"协作角色";
+        if(!groups.has(name))groups.set(name,[]);
+        groups.get(name).push(r);
+      }
+      branches.style.setProperty("--groups",Math.min(4,Math.max(1,groups.size)));
+      if(groups.size>4)branches.classList.add("org-many");
+      let i=0;
+      for(const [name,items] of groups){
+        const col=node("div",undefined,"org-group");
+        col.style.setProperty("--tone",["#e4f3e9","#eef0fc","#e4f2fb","#fcf1da"][i++%4]);
+        col.append(node("strong",name));
+        for(const r of items)role(r.key,r.output||r.scope,col);
+        branches.append(col);
+      }
+      const foot=node("div",data.project.mode==="research" ? "提出假设 → 对照实验 → 独立复跑 → 记录结论 → 技术移交" : data.project.mode==="engineering" ? "需求评审 → 实现 → 集成回归 → 版本验收 → 交付" : "任务分工 → 并行实施 → 交付证据 → 独立复核 → 指定验收人签收","org-foot");
+      const link=node("button","查看跨组交接 →");
+      link.onclick=()=>{view=1;drawNavigation();byId("other").scrollTop=0};
+      foot.append(link);
+      chart.append(foot);
+      for(const t of tasks.filter(t=>t.state==="阻塞")){
+        const b=node("button","阻塞 · "+t.id+" · "+t.role+" · "+t.title,"org-back");
+        b.style.cssText="float:none;color:#973e1a;text-align:left;overflow-wrap:anywhere";
+        b.onclick=()=>openTask(t);
+        chart.append(b);
+      }
+      return chart;
+    }
+    function drawNavigation() {
+      for (const button of byId("navigation").children) {
+        button.setAttribute("aria-pressed", Number(button.dataset.view) === view);
+      }
+      const main = byId("other");
+      main.hidden = view === 0;
+      document.querySelector('main').classList.toggle('current-work', view === 0 && !archived);
+      for (const element of document.querySelectorAll(
+        ".viewnav,.summary,.role-charts,.bar,.mobile,.board,.history",
+      )) {
+        if (view !== 0) element.hidden = true;
+      }
+      if (view === 0) {
+        document.querySelector(".viewnav").hidden = false;
+        document.querySelector(".bar").hidden = false;
+        render();
+        return;
+      }
+      main.replaceChildren();
+      if (!data) return;
+      if (view === 4) {
+        renderQuality(main);
+        return;
+      }
+      if (view === 1) {
+        for (const h of data.handoffs) {
+          main.append(
+            article(who(h.sender) + " → " + who(h.recipient), [
+              ["任务", h.task],
+              ["交接内容", h.request],
+              ["回执", h.reply || "等待接收方回复"],
+              ["发出", when(h.created)],
+              ["确认时间", h.answered ? when(h.answered) : "待确认"],
+            ]),
+          );
+        }
+        if (!data.handoffs.length) main.append(el("p", "暂无交接记录"));
+      } else if (view === 2) {
+        main.append(
+          article("统一开发入口", [
+            ["主机", data.project.execution_host],
+            ["根目录", data.root],
+            ["新检出规则", "worktrees/<仓库>/<任务号>-<主题>"],
+          ]),
+        );
+        for (const w of data.workspaces)
+          main.append(
+            article(w.path, [
+              ["任务", w.task],
+              ["仓库", w.repo],
+              ["分支", w.branch],
+              ["容器", w.container],
+              ["MR", w.mr],
+            ]),
+          );
+        if (!data.workspaces.length)
+          main.append(el("p", "尚无登记的新任务检出。"));
+      } else {
+        main.append(orgChart());
+        for (const r of data.roles) {
+          const a = article(r.name, [
+            ["负责范围", r.scope],
+            ["主会话", r.thread],
+            ["任务会话", r.workers.map(w => w.task + " · " + w.thread).join("\n")],
+            ["角色目录", "roles/" + r.key],
+            [
+              "开放任务",
+              data.tasks
+                .filter((t) => t.owner === r.key && t.state !== "已完成")
+                .length.toString(),
+            ],
+          ]);
+          a.id="org-"+r.key;
+          a.tabIndex=-1;
+          const back=node("button","↑ 返回组织架构","org-back");
+          back.onclick=()=>{main.scrollTop=0;main.querySelector(".org-role").focus({preventScroll:true})};
+          a.prepend(back);
+          if (r.thread) {
+            const link = el("a", "打开主会话");
+            link.href = "codex://threads/" + r.thread;
+            a.append(link);
+          }
+          main.append(a);
+        }
+      }
+    }
+    ["任务看板", "质量管理", "跨组交接", "工作区", "角色入口"].forEach((label, position) => {
+      const index = [0, 4, 1, 2, 3][position];
+      const button = node("button", label);
+      button.dataset.view = String(index);
+      button.onclick = () => {
+        view = index;
+        drawNavigation();
+        byId("other").scrollTop=0;
+      };
+      byId("navigation").append(button);
+    });
+    let lastPayload = "";
+    async function refresh() {
+      try {
+        const response = await fetch("/api/board", { cache: "no-store" });
+        if (!response.ok) throw Error(response.status);
+        const payload = await response.text();
+        byId("sync").textContent = "已同步 · " + time(new Date()).slice(11);
+        if (payload === lastPayload) return;
+        data = JSON.parse(payload);
+        byId("project").textContent = data.project.name + " · 开发协作台";
+        byId("host").textContent = data.project.execution_host + " 工作区 · ";
+        lastPayload = payload;
+        tasks = data.tasks.map((task) => {
+          const role = data.roles.find((role) => role.key === task.owner);
+          const entry = role?.workers?.find(
+            (worker) => worker.task === task.id,
+          );
+          const session = entry || data.executions.find(e => e.task === task.id);
+          const links = session
+            ? [["打开任务会话", "codex://threads/" + session.thread]]
+            : [];
+          for (const workspace of data.workspaces.filter(
+            (workspace) => workspace.task === task.id,
+          )) {
+            if (/^https?:\/\//.test(workspace.mr || ""))
+              links.push(["打开 MR", workspace.mr]);
+          }
+          return { ...task, role: role?.name || task.owner, links };
+        });
+        const owner = byId("owner").value;
+        byId("owner").replaceChildren(new Option("全部角色", ""));
+        for (const role of data.roles)
+          byId("owner").add(new Option(role.name, role.key));
+        byId("owner").value = owner;
+        drawNavigation();
+        if (byId("detail").open) {
+          const task = tasks.find((task) => task.id === selectedTask);
+          if (task) {
+            const expanded = byId("detailBody").querySelector(".task-records")?.open;
+            const top = byId("detail").scrollTop;
+            openTask(task);
+            byId("detailBody").querySelector(".task-records").open = expanded;
+            byId("detail").scrollTop = top;
+          }
+        }
+        byId("sync").textContent = "已同步 · " + time(new Date()).slice(11);
+      } catch (error) {
+        byId("sync").textContent = "同步中断 · 保留上次数据，等待重连";
+      }
+    }
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</html>

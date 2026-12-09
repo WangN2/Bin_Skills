@@ -1,0 +1,3 @@
+interface:
+  display_name: "项目协作中枢 · project-coordinator"
+  short_description: "统一管理研发角色、任务看板、会话、跨组交接与质量验收"

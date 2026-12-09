@@ -1,0 +1,52 @@
+{
+  "name": "工程交付示例",
+  "execution_host": "local",
+  "mode": "engineering",
+  "workflow": "需求冻结 → 接口评审 → 模块开发 → 集成回归 → 指定人验收 → 授权发布。版本、配置和测试环境须可追溯。失败退回对应模块，保留复测轮次。发布与实机操作单独核对授权。",
+  "session_mode": "per_task",
+  "repositories": {},
+  "roles": [
+    {
+      "key": "coordination",
+      "name": "工程负责人",
+      "group": "统筹",
+      "scope": "确认范围、依赖、风险与发布授权",
+      "output": "确认范围、依赖、风险与发布授权"
+    },
+    {
+      "key": "architecture",
+      "name": "系统架构",
+      "group": "设计与实现",
+      "scope": "评审接口版本和下游兼容性",
+      "output": "评审接口版本和下游兼容性"
+    },
+    {
+      "key": "development",
+      "name": "模块开发",
+      "group": "设计与实现",
+      "scope": "提交实现、单测与变更说明",
+      "output": "提交实现、单测与变更说明"
+    },
+    {
+      "key": "integration",
+      "name": "系统集成",
+      "group": "集成与发布",
+      "scope": "交付可复现构建、配置与回滚步骤",
+      "output": "交付可复现构建、配置与回滚步骤"
+    },
+    {
+      "key": "release",
+      "name": "发布运维",
+      "group": "集成与发布",
+      "scope": "核对部署目标和回退版本，登记发布证据",
+      "output": "核对部署目标和回退版本，登记发布证据"
+    },
+    {
+      "key": "qa",
+      "name": "独立测试",
+      "group": "质量",
+      "scope": "复现缺陷，执行回归并报告残余风险",
+      "output": "复现缺陷，执行回归并报告残余风险"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "示例项目",
+  "execution_host": "local",
+  "session_mode": "per_task",
+  "roles": [
+    {
+      "key": "coordination",
+      "name": "项目协调",
+      "scope": "分工、依赖、交接和状态核对"
+    },
+    {
+      "key": "development",
+      "name": "开发",
+      "scope": "实现、诊断、测试和提交证据",
+      "group": "工程实现",
+      "output": "可复现版本与测试记录"
+    },
+    {
+      "key": "validation",
+      "name": "验证",
+      "scope": "独立验收和回归",
+      "group": "独立验证",
+      "output": "回归报告与失败反例"
+    }
+  ],
+  "repositories": {
+    "app": "git@example.invalid:team/app.git"
+  }
+}
